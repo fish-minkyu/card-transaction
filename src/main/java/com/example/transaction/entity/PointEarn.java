@@ -26,6 +26,7 @@ public class PointEarn {
     // 사용 가능, 전부 사용, 소멸, 회수
     private String status;
 
+    // 포인트 차감
     public Long deduct(Long requested) {
         Long used = Math.min(remaining, requested);
         this.remaining -= used;
@@ -34,5 +35,20 @@ public class PointEarn {
         }
 
         return used;
+    }
+
+    // 취소 시 차감했던 만큼 되돌려 받기
+    public void restore(long amount) {
+        this.remaining += amount;
+        this.status = "ACTIVE";
+    }
+
+    // 결제 취소로 이 적립 건을 회수, 회수한 양을 돌려줌
+    public long revoke() {
+        long revoked = this.remaining;
+        this.remaining = 0L;
+        this.status = "REVOKED";
+
+        return revoked;
     }
 }

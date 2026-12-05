@@ -32,8 +32,8 @@ public class PointEarnMapperTest {
     void 저장하면_id가_채워진다() {
         PointEarn earn = PointEarn.builder()
             .customerId(3L)
-            .amount(100)
-            .remaining(100)
+            .amount(100L)
+            .remaining(100L)
             .expireAt(LocalDate.of(2027, 1, 1))
             .status("ACTIVE")
             .build();

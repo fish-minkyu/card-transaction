@@ -25,4 +25,12 @@ public class PointWallet {
 
         this.balance -= amount;
     }
+
+    public void earn(long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("적립 포인트는 0보다 커야 합니다.");
+        }
+
+        this.balance += amount;
+    }
 }

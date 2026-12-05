@@ -15,4 +15,8 @@ public interface PointEarnMapper {
                                            @Param("today") LocalDate today);
 
     int updateRemaining(PointEarn pointEarn);
+
+    PointEarn findById(Long id);
+
+    PointEarn findByPaymentId(Long paymentId);
 }
