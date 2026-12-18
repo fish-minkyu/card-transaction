@@ -3,11 +3,15 @@ package com.example.transaction.service;
 import com.example.transaction.dto.PaymentRequest;
 import com.example.transaction.dto.PaymentResult;
 import com.example.transaction.entity.Card;
+import com.example.transaction.entity.Merchant;
 import com.example.transaction.entity.Payment;
 import com.example.transaction.entity.PaymentStatus;
 import com.example.transaction.mapper.CardMapper;
 import com.example.transaction.mapper.MerchantMapper;
 import com.example.transaction.mapper.PaymentMapper;
+import com.example.transaction.policy.PaymentContext;
+import com.example.transaction.policy.PaymentValidator;
+import com.example.transaction.policy.PointEarnPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,21 +25,23 @@ public class PaymentService {
     private final MerchantMapper merchantMapper;
     private final PaymentMapper paymentMapper;
     private final PointService pointService;
+    private final PaymentValidator paymentValidator;
+    private final PointEarnPolicy pointEarnPolicy;
 
     @Transactional
     public PaymentResult approve(PaymentRequest request) {
-        // 1. 조회 + 검증(나중에 람다로 바꿀 부분)
+        // 1. 조회 + 검증
         Card card = cardMapper.findById(request.cardId());
-
-        if (card == null) {
-            throw new IllegalArgumentException("존재하지 않는 카드입니다.");
+        Merchant merchant = merchantMapper.findById(request.merchantId());
+        if (card == null || merchant == null) {
+            throw new IllegalArgumentException("카드 또는 가맹점이 존재하지 않습니다.");
         }
 
-        if (!"ACTIVE".equals(card.getStatus())) {
-            throw new IllegalStateException("사용할 수 없는 카드입니다.");
-        }
+        // 2. 검증 -> 규칙 목록에 맡김
+        PaymentContext ctx = new PaymentContext(card, merchant, request);
+        paymentValidator.validate(ctx);
 
-        // 2. 결제 저장
+        // 3. 결제 저장
         Payment payment = Payment.builder()
             .cardId(card.getId())
             .merchantId(request.merchantId())
@@ -44,25 +50,22 @@ public class PaymentService {
             .status("APPROVED")
             .approvedAt(LocalDateTime.now())
             .build();
+        paymentMapper.insert(payment);
 
+        // 4. 포인트 사용
         Long customerId = card.getCustmerId();
-
-        // 3. 포인트 사용
         pointService.use(customerId, payment.getId(), request.pointToUse());
 
-        // 4. 포인트 적립(카드로 낸 금액의 1%, 나중에 람다로 바꿀 부분)
-        long charged = request.amount() - request.pointToUse();
-        long pointEarned = charged / 100;
+        // 5. 포인트 적립(카드로 낸 금액의 1%, 나중에 람다로 바꿀 부분)
+       long pointEarned = pointEarnPolicy.calculate(ctx);
+       pointService.earn(customerId, payment.getId(), pointEarned);
 
-        pointService.earn(customerId, payment.getId(), pointEarned);
-
-        // 5. 결과
-        return PaymentResult.builder()
-            .paymentId(payment.getId())
-            .chargedAmount(charged)
-            .pointUsed(request.pointToUse())
-            .pointEarned(pointEarned)
-            .build();
+       return new PaymentResult(
+           payment.getId()
+           , ctx.chargedAmount()
+           , request.pointToUse()
+           , pointEarned
+       );
     }
 
     @Transactional
