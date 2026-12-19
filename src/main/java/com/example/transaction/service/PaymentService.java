@@ -1,5 +1,6 @@
 package com.example.transaction.service;
 
+import com.example.transaction.audit.Audited;
 import com.example.transaction.dto.PaymentRequest;
 import com.example.transaction.dto.PaymentResult;
 import com.example.transaction.entity.Card;
@@ -28,6 +29,7 @@ public class PaymentService {
     private final PaymentValidator paymentValidator;
     private final PointEarnPolicy pointEarnPolicy;
 
+    @Audited
     @Transactional
     public PaymentResult approve(PaymentRequest request) {
         // 1. 조회 + 검증
@@ -68,6 +70,7 @@ public class PaymentService {
        );
     }
 
+    @Audited
     @Transactional
     public void cancel(Long paymentId) {
         // 1. 결제 조회 + 검증
