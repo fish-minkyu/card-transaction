@@ -64,6 +64,7 @@ public class PaymentService {
 
        return new PaymentResult(
            payment.getId()
+           , card.getCardNumber()
            , ctx.chargedAmount()
            , request.pointToUse()
            , pointEarned
