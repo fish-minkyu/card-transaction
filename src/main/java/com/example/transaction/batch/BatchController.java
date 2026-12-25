@@ -16,16 +16,16 @@ import java.time.LocalDate;
 @RestController
 @RequiredArgsConstructor
 public class BatchController {
-
     private final JobOperator jobOperator;
     private final Job settlementJob;
+    private final Job pointExpireJob;
 
     @PostMapping("/batch/settlement")
     public String runSettlement(
         @RequestParam
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate date
-        ) throws Exception {
+    ) throws Exception {
         // 1. 실행 파라미터: 몇 월 며칠 정산인지
         JobParameters params = new JobParametersBuilder()
             .addLocalDate("settleDate", date)
@@ -35,6 +35,20 @@ public class BatchController {
         JobExecution execution = jobOperator.start(settlementJob, params);
 
         // 3. 실행 결과 상태(COMPLETEED, FAILED 등) 반환
+        return execution.getStatus().toString();
+    }
+
+    @PostMapping("/batch/point-expire")
+    public String runPointExpire(
+        @RequestParam
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate date
+    ) throws Exception {
+        JobParameters params = new JobParametersBuilder()
+            .addLocalDate("baseDate", date)
+            .toJobParameters();
+
+        JobExecution execution = jobOperator.start(pointExpireJob, params);
         return execution.getStatus().toString();
     }
 }

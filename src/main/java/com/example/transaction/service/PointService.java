@@ -145,4 +145,34 @@ public class PointService {
             pointWalletMapper.updateBalance(wallet);
         }
     }
+
+    // 만료된 적립 건 하나를 소멸 처리
+    public void expire(PointEarn earn) {
+        // 1. 적립 건 소멸
+        long expired = earn.expire();
+        if (expired == 0) {
+            return;
+        }
+
+        // 2. 소멸 이력(결제와 무관하니 paymentId는 null)
+        PointUse pointUse = PointUse.builder()
+            .customerId(earn.getCustomerId())
+            .paymentId(null)
+            .amount(expired)
+            .type(PaymentStatus.EXPIRE.name())
+            .createdAt(LocalDate.now())
+            .build();
+        pointUseMapper.insert(pointUse);
+
+        pointUseDetailMapper.insert(PointUseDetail.builder()
+            .pointUseId(pointUse.getId())
+            .pointEarnId(earn.getId())
+            .amount(expired)
+            .build());
+
+        // 3. 지갑 잔액 차감
+        PointWallet wallet = pointWalletMapper.findByCustomerIdForUpdate(earn.getCustomerId());
+        wallet.use(expired);
+        pointWalletMapper.updateBalance(wallet);
+    }
 }

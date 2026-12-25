@@ -38,4 +38,13 @@
         SET remaining = #{remaining}, status = #{status}
         WHERE id = #{id}
     </update>
+
+    <select id="findExpired" resultType="PointEarn">
+        SELECT id, customer_id, payment_id, amount, remaining, expire_at, status
+        FROM point_earn
+        WHERE status = 'ACTIVE'
+        AND remaining &gt; 0
+        AND expire_at &lt; #{baseDate}
+        ORDER BY id
+    </select>
 </mapper>

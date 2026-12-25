@@ -51,4 +51,13 @@ public class PointEarn {
 
         return revoked;
     }
+
+    // 유효기간 만료로 소멸, 소멸한 양을 돌려줌
+    public long expire() {
+        long expired = this.remaining;
+        this.remaining = 0L;
+        this.status = PaymentStatus.EXPIRE.name();
+
+        return expired;
+    }
 }
