@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.transaction.mapper.SettlementMapper">
+
+    <!-- 하루 동안 승인된 결제를 가맹점별로 합산 -->
+    <select id="findDailySales" resultType="com.example.transaction.batch.DailySales">
+        SELECT p.merchant_id,
+        m.fee_rate,
+        SUM(p.amount) AS total_amount
+        FROM payment p
+        JOIN merchant m ON m.id = p.merchant_id
+        WHERE p.status = 'APPROVED'
+        AND p.approved_at &gt;= #{from}
+        AND p.approved_at &lt; #{to}
+        GROUP BY p.merchant_id, m.fee_rate
+        ORDER BY p.merchant_id
+    </select>
+
+    <!-- 이미 있으면 덮어쓰기 -->
+    <insert id="insert">
+        INSERT INTO settlement (merchant_id, settle_date, total_amount, fee, net_amount)
+        VALUES (#{merchantId}, #{settleDate}, #{totalAmount}, #{fee}, #{netAmount})
+        ON DUPLICATE KEY UPDATE
+        total_amount = #{totalAmount},
+        fee          = #{fee},
+        net_amount   = #{netAmount}
+    </insert>
+</mapper>
